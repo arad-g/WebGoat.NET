@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Insecure Deserialization (BinaryFormatter)";
+}
+
+<div class="owaspTopTen">
+    <h2>Insecure Deserialization — RCE via BinaryFormatter</h2>
+
+    <div class="mb-4">
+        <p>
+            <strong>The flaw:</strong> <code>BinaryFormatter</code> turns objects into bytes and back, but it stores
+            <em>type information</em>, not just data. When the server calls <code>BinaryFormatter.Deserialize()</code>
+            on data from a user, an attacker can send a serialized <strong>gadget chain</strong>: a sequence of .NET
+            objects that, when deserialized, trigger method calls (e.g. <code>Process.Start</code>) and execute
+            arbitrary commands (RCE).
+        </p>
+        <p>
+            Microsoft has declared BinaryFormatter <a href="https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide" target="_blank" rel="noopener">dangerously insecure</a>;
+            do not use it on untrusted input.
+        </p>
+    </div>
+
+    @if (TempData["DeserializationMessage"] != null)
+    {
+        <div class="alert @(TempData["DeserializationSuccess"] is true ? "alert-success" : "alert-danger")">
+            @TempData["DeserializationMessage"]
+        </div>
+    }
+
+    <h3>Vulnerable endpoint</h3>
+    <p>Submit a Base64-encoded serialized payload. The server will deserialize it with <code>BinaryFormatter</code> (no type restriction).</p>
+    <form asp-action="Deserialize" method="post" class="mb-4">
+        <div class="form-group">
+            <label for="payload">Base64 payload</label>
+            <textarea name="payload" id="payload" class="form-control" rows="4" placeholder="Paste Base64 from payload generator or ysoserial.net">@TempData["GeneratedPayload"]</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Deserialize</button>
+    </form>
+
+    <h3>Payload generator (for this lesson)</h3>
+    <p>Generate a serialized <code>DeserializationGadget</code> that runs a command when deserialized. Use a harmless command to test (e.g. <code>calc</code> on Windows, <code>open -a Calculator</code> on macOS).</p>
+    @if (TempData["PayloadMessage"] != null)
+    {
+        <div class="alert alert-info">@TempData["PayloadMessage"]</div>
+    }
+    <form asp-action="GeneratePayload" method="post">
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="command">Command</label>
+                <input type="text" name="command" id="command" class="form-control" placeholder="e.g. calc" value="calc" />
+            </div>
+            <div class="form-group col-md-6">
+                <label for="arguments">Arguments (optional)</label>
+                <input type="text" name="arguments" id="arguments" class="form-control" placeholder="e.g. /c calc" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">Generate Base64 payload</button>
+    </form>
+
+    <hr class="my-4" />
+    <h3>Real-world exploitation</h3>
+    <p>
+        In production, attackers use tools like <a href="https://github.com/pwntester/ysoserial.net" target="_blank" rel="noopener">ysoserial.net</a>
+        to generate gadget chains from the .NET BCL (e.g. <code>TypeConfuseDelegate</code>, or <code>ObjectDataProvider</code> on Windows).
+        The server never restricts which types can be deserialized, so any type that runs code during deserialization can lead to RCE.
+    </p>
+</div>

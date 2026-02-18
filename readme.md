@@ -46,7 +46,7 @@ Please note that Linux image is already built by pipeline and can be pulled from
 To run the `webgoat.net` image, execute the following command:
 
 ```sh
-docker run --rm -d -p 5000:80 --name webgoat.net webgoat.net
+docker run --rm -d -p 8080:8080 --name webgoat.net webgoat.net
 ```
 
 WebGoat.NET website should be accessible at http://localhost:5000.
